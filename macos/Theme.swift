@@ -192,25 +192,82 @@ func bitmap(width: Int, height: Int) throws -> CGContext {
     return context
 }
 
-// ImageIO may report .statusComplete even when it recovered only a partial frame.
+// PNG packs sub-byte samples separately on each row of each Adam7 pass.
+private func scanlineLengths(width: Int, height: Int, depth: Int, color: UInt8, adam7: Bool) -> [Int]? {
+    guard (1...4096).contains(width), (1...4096).contains(height) else { return nil }
+    let channels: Int
+    switch color {
+    case 0 where [1, 2, 4, 8, 16].contains(depth): channels = 1
+    case 2 where depth == 8 || depth == 16: channels = 3
+    case 3 where [1, 2, 4, 8].contains(depth): channels = 1
+    case 4 where depth == 8 || depth == 16: channels = 2
+    case 6 where depth == 8 || depth == 16: channels = 4
+    default: return nil
+    }
+    let passes = adam7 ? [(0, 0, 8, 8), (4, 0, 8, 8), (0, 4, 4, 8), (2, 0, 4, 4),
+                           (0, 2, 2, 4), (1, 0, 2, 2), (0, 1, 1, 2)] : [(0, 0, 1, 1)]
+    var lengths: [Int] = []
+    for (x, y, dx, dy) in passes where x < width && y < height {
+        let columns = (width - x + dx - 1) / dx
+        let rows = (height - y + dy - 1) / dy
+        let bytes = 1 + (columns * channels * depth + 7) / 8  // filter byte, then packed samples
+        lengths.append(contentsOf: repeatElement(bytes, count: rows))
+    }
+    return lengths
+}
+
+// ImageIO may report .statusComplete after decoding only part of a frame.
+// Validate the single zlib stream across all IDAT chunks using only one row of pixel storage.
 private func intactPNG(_ data: Data) -> Bool {
-    guard data.starts(with: [137, 80, 78, 71, 13, 10, 26, 10]) else { return false }
+    guard data.count >= 33, data.starts(with: [137, 80, 78, 71, 13, 10, 26, 10]) else { return false }
     return data.withUnsafeBytes { (bytes: UnsafeRawBufferPointer) in
         func word(at offset: Int) -> UInt32 {
             UInt32(bigEndian: bytes.loadUnaligned(fromByteOffset: offset, as: UInt32.self))
         }
+        guard word(at: 8) == 13, bytes[12..<16].elementsEqual("IHDR".utf8),
+              bytes[26] == 0, bytes[27] == 0, bytes[28] <= 1,
+              let lengths = scanlineLengths(width: Int(word(at: 16)), height: Int(word(at: 20)),
+                                            depth: Int(bytes[24]), color: bytes[25], adam7: bytes[28] == 1),
+              let longest = lengths.max(), let base = bytes.bindMemory(to: UInt8.self).baseAddress
+        else { return false }
+
+        var stream = z_stream()
+        guard inflateInit_(&stream, ZLIB_VERSION, Int32(MemoryLayout<z_stream>.size)) == Z_OK else { return false }
+        let row = UnsafeMutablePointer<UInt8>.allocate(capacity: longest)
+        defer { inflateEnd(&stream); row.deallocate() }
+        var index = 0
+        var complete = false
+        stream.next_out = row
+        stream.avail_out = UInt32(lengths[index])
+
         var offset = 8
-        var hasPixels = false
-        // Each chunk has a 4-byte length, 4-byte type, payload and 4-byte CRC.
         while bytes.count - offset >= 12 {
             let size = Int(word(at: offset))
             guard size <= bytes.count - offset - 12 else { return false }
             let type = bytes[(offset + 4)..<(offset + 8)]
-            let body = bytes.bindMemory(to: UInt8.self).baseAddress?.advanced(by: offset + 4)
+            let body = base.advanced(by: offset + 4)
             guard crc32(0, body, UInt32(4 + size)) == word(at: offset + 8 + size) else { return false }
             offset += 12 + size
-            if type.elementsEqual("IDAT".utf8), size > 0 { hasPixels = true }
-            if type.elementsEqual("IEND".utf8) { return hasPixels && size == 0 && offset == bytes.count }
+            if type.elementsEqual("IEND".utf8) { return complete && size == 0 && offset == bytes.count }
+            guard type.elementsEqual("IDAT".utf8) else { continue }
+            stream.next_in = UnsafeMutablePointer(mutating: body.advanced(by: 4))
+            stream.avail_in = UInt32(size)
+            while stream.avail_in > 0 {
+                guard !complete else { return false }
+                let result = inflate(&stream, Z_NO_FLUSH)
+                guard result == Z_OK || result == Z_STREAM_END else { return false }
+                if stream.avail_out == 0 {
+                    guard index < lengths.count, row.pointee <= 4 else { return false }
+                    index += 1
+                    // Allow the zlib checksum after the last row, but reject even one extra pixel byte.
+                    stream.next_out = row
+                    stream.avail_out = index < lengths.count ? UInt32(lengths[index]) : 1
+                }
+                if result == Z_STREAM_END {
+                    guard index == lengths.count else { return false }
+                    complete = true
+                }
+            }
         }
         return false
     }

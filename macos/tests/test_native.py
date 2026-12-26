@@ -40,6 +40,19 @@ def artwork(index, frame, width=96, height=96):
     return PNG_SIGNATURE + chunk(b"IHDR", header) + chunk(b"IDAT", zlib.compress(pixels)) + chunk(b"IEND", b"")
 
 
+def broken_styles(style):
+    # All chunks have correct CRCs, but the final frame of one animation cannot be decoded.
+    header = chunk(b"IHDR", struct.pack(">IIBBBBB", 96, 96, 8, 6, 0, 0, 0))
+    rows = bytes(1 + 4 * 96) * 96
+    compressed = zlib.compress(rows)
+    for stream in (b"not zlib", compressed[:-1], zlib.compress(rows[:len(rows) // 2]),
+                   zlib.compress(rows + b"x"), zlib.compress(b"\x05" + rows[1:]), compressed + b"x"):
+        image = PNG_SIGNATURE + header + chunk(b"IDAT", stream) + chunk(b"IEND", b"")
+        damaged = copy.deepcopy(style)
+        damaged["data"][3]["frames"][-1] = base64.b64encode(image).decode()
+        yield damaged
+
+
 def scheme():
     entries = []
     for index, role in enumerate(ROLES):
@@ -227,7 +240,7 @@ class NativeTests(unittest.TestCase):
             self.assertEqual(pixel(width - 4, width - 4)[3], 0)
 
     def test_editor(self):
-        preview(self.html, [self.first, self.second, self.bad])
+        preview(self.html, [self.first, self.second, self.bad, *broken_styles(self.first)])
         test = self.tmp / "editor"
         subprocess.run(["swiftc", "macos/Theme.swift", "macos/Cape.swift", "macos/tests/EditorTests.swift",
                         "-o", test], cwd=ROOT, check=True)
@@ -260,6 +273,24 @@ class NativeTests(unittest.TestCase):
             self.html.write_text(text)
             self.cli("--check", self.html, self.output, success=False)
             self.assertFalse(self.output.exists())
+
+    def test_incomplete_scanlines_and_invalid_streams(self):
+        for index, style in enumerate(broken_styles(self.first)):
+            with self.subTest(case=index):
+                preview(self.html, [style])
+                dest = self.tmp / f"broken{index}.cape"
+                self.cli("--export", self.html, dest, success=False)
+                self.assertFalse(dest.exists())
+
+    def test_split_interlaced_indexed_png(self):
+        # A 3x3, 2-bit indexed Adam7 image has six nonempty rows, each with one packed byte.
+        header = chunk(b"IHDR", struct.pack(">IIBBBBB", 3, 3, 2, 3, 0, 0, 1))
+        palette = chunk(b"PLTE", bytes.fromhex("2266ee ffffff"))
+        stream = zlib.compress(bytes.fromhex("0000 0100 0200 0300 0400 0000"))
+        chunks = b"".join(chunk(b"IDAT", bytes([b])) for b in stream)
+        path = self.tmp / "indexed.png"
+        path.write_bytes(PNG_SIGNATURE + header + palette + chunks + chunk(b"IEND", b""))
+        self.assertEqual(self.cli("--check", path, self.output), "1")
 
     def test_corrupt_png_chunks(self):
         image = bytearray(artwork(3, 1))

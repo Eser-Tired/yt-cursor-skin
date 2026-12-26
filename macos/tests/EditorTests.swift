@@ -5,7 +5,7 @@ import Foundation
 struct EditorTests {
     static func main() throws {
         var theme = try Theme(url: URL(fileURLWithPath: CommandLine.arguments[1]))
-        precondition(theme.styleNames.count == 3 && theme.entries.count == 15)
+        precondition(theme.styleNames.count > 3 && theme.entries.count == 15)
         theme.selectRole(1)
         let initial = theme.current.hotspot
         precondition(initial == CGPoint(x: 1, y: 46))
@@ -20,11 +20,13 @@ struct EditorTests {
         theme.setHotspot(CGPoint(x: 9, y: 9))
         try theme.selectStyle(0)
         precondition(theme.current.hotspot == point)
-        do {
-            try theme.selectStyle(2)
-            fatalError("A corrupt style replaced a valid style")
-        } catch {
-            precondition(theme.styleIndex == 0 && theme.current.hotspot == point)
+        for index in 2..<theme.styleNames.count {
+            do {
+                try theme.selectStyle(index)
+                fatalError("Corrupt style \(index) replaced a valid style")
+            } catch {
+                precondition(theme.styleIndex == 0 && theme.current.hotspot == point)
+            }
         }
         let folder = URL(fileURLWithPath: CommandLine.arguments[2])
         func write(_ name: String, asArrow: Bool = true) throws {
