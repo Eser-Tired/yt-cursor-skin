@@ -5,7 +5,7 @@ out=${1:-build/mac}
 app="$out/YT-Cursor.app"
 test ! -e "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
-swiftc -O -target arm64-apple-macos13.0 macos/main.swift -o "$app/Contents/MacOS/CursorStudio"
+swiftc -O -target arm64-apple-macos13.0 macos/Theme.swift macos/Cape.swift macos/main.swift -o "$app/Contents/MacOS/CursorStudio"
 cp assets/studio.html LICENSE.txt "$app/Contents/Resources/"
 cat > "$app/Contents/Info.plist" <<'EOF'
 <?xml version="1.0" encoding="UTF-8"?>
@@ -13,8 +13,8 @@ cat > "$app/Contents/Info.plist" <<'EOF'
 <key>CFBundleExecutable</key><string>CursorStudio</string>
 <key>CFBundleIdentifier</key><string>cn.yuntuagi.cursorstudio</string>
 <key>CFBundleName</key><string>YT Cursor</string>
-<key>CFBundleVersion</key><string>1</string>
-<key>CFBundleShortVersionString</key><string>1.0.0</string>
+<key>CFBundleVersion</key><string>2</string>
+<key>CFBundleShortVersionString</key><string>2.0.0</string>
 <key>LSMinimumSystemVersion</key><string>13.0</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>NSHighResolutionCapable</key><true/>
