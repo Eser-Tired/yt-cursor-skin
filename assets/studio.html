@@ -11,7 +11,7 @@ label{font-weight:600}input,select,button,a{font:inherit;border-radius:10px;padd
 .art img:not([src]){display:none}.art label:has(img:not([src])):before{content:"＋";display:grid;place-items:center;height:108px;margin:8px auto;font-size:42px;color:#b76848;font-weight:400}
 button,a{border:none;color:white;background:#ad3822;cursor:pointer;text-decoration:none;font-weight:700}button:disabled{opacity:.5}.row label{font-weight:400}.row input{width:auto}.row{justify-content:space-between}#status{margin:14px 0;overflow-wrap:anywhere;color:#882d18}nav{margin:14px 0}nav a:nth-child(n+2){background:#42322d}#view{width:100%;border-radius:15px}details{margin-top:14px}summary{cursor:pointer}#mark{width:100%}h2{font-size:20px}#extra{margin:10px 0}
 </style><main><small>YT / CURSOR STUDIO</small><h1>角色光标工坊</h1>
-<p>选好 4 张图，制作 15 枚 Windows 光标。全程在浏览器里完成，图片不会上传。</p>
+<p>选好 4 张图，制作 15 枚指针和离线试用页。全程在浏览器里完成，图片不会上传。</p>
 <section>
 <div class="meta"><label>角色<input id="character" maxlength="30" placeholder="角色名"></label><label>皮肤<input id="skin" maxlength="30" placeholder="默认造型"></label><label>画风<select id="style"></select></label></div>
 <div class="art" id="art"></div>
@@ -20,7 +20,7 @@ button,a{border:none;color:white;background:#ad3822;cursor:pointer;text-decorati
 <div class="row"><input id="promo" type="checkbox" hidden><button id="go">制作光标套装</button></div>
 </section><div id="status" role="status"></div><nav id="downloads"></nav><div id="offer" hidden><p>还需要小红书宣传图吗？可直接用这套光标制作封面、全套图鉴和动效分解。</p><button id="makePromo">制作 3 张小红书宣传图</button></div>
 <img id="view" alt=""><details hidden id="check"><summary>检查点击位置 · 红点表示实际热点</summary><img id="mark" alt="热点校对"></details>
-<p>浏览器版可下载光标与试用页，在 Windows 鼠标属性里手动应用。由 Windows 本地助手构建时还可生成一键安装与还原程序。</p></main>
+<p>Mac 用户请点「下载试用页」，在 YT-Cursor 2.0 应用中导入试用 HTML，再导出 .cape 主题。Windows 用户可下载光标 ZIP，在鼠标属性里手动应用。由 Windows 本地助手构建时还可生成一键安装与还原程序。</p></main>
 <script id="task" type="application/json">null</script><script>
 'use strict';
 const names=["01-水彩贴纸风","02-剪纸浮雕风","03-浮世绘动漫风","04-孔版复古漫画风","05-十字绣布贴风","06-黑光霓虹徽章风","07-油画软陶风","08-涂鸦潮玩风","09-铅笔淡彩绘本风","10-压花琉璃风","11-柔粉彩贴纸风","12-日系赛璐璐","13-奶油手绘风","14-粗线表情包风","15-像素风","16-极简团子风"];

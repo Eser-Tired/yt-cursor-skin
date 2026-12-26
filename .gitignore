@@ -12,3 +12,6 @@ input/
 run-*/
 qa/
 Thumbs.db
+/build/
+__pycache__/
+*.cape

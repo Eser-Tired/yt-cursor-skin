@@ -1,12 +1,13 @@
 const {
   fs,
   path,
-  assets,
   styles,
   names
 } = require('./runtime.cjs');
-const [mode, where] = process.argv.slice(2);
-if (!['plan', 'build', 'promo'].includes(mode) || !where) throw Error('node kit.cjs plan|build|promo 工程目录 [已有的 run- 目录]');
+const {execFileSync} = require('node:child_process');
+const [mode, where, argument] = process.argv.slice(2);
+if (!['plan', 'build', 'promo', 'mac'].includes(mode) || !where)
+  throw Error('node kit.cjs plan|build|promo 工程目录 [已有的 run- 目录] 或 node kit.cjs mac 工程目录 CursorStudio绝对路径');
 const work = path.resolve(where);
 const job = JSON.parse(fs.readFileSync(path.join(work, 'job.json'), 'utf8').replace(/^\uFEFF/, ''));
 for (const field of ['character', 'skin', 'identity', 'prop'])
@@ -57,14 +58,43 @@ function plan() {
     console.log(names[k], location);
   }
 }
+
+// The exporter must be supplied separately, never taken from the artwork project or its job.json.
+function macExporter() {
+  if (!argument || !path.isAbsolute(argument)) throw Error('请提供可信的 CursorStudio 可执行文件的绝对路径');
+  try {
+    const exe = fs.realpathSync.native(argument);
+    if (path.resolve(argument).startsWith(work + path.sep) ||
+        exe.startsWith(fs.realpathSync.native(work) + path.sep) || !fs.statSync(exe).isFile())
+      throw Error('请使用工程目录外的可执行文件');
+    fs.accessSync(exe, fs.constants.X_OK);
+    return exe;
+  } catch (error) {
+    throw Error('CursorStudio 路径无效。' + error.message);
+  }
+}
+
+function exportCape(exe, dest, name) {
+  const page = path.join(dest, '光标试用.html'), cape = path.join(dest, name + '.cape');
+  execFileSync(exe, ['--export', page, cape], {stdio: 'inherit', timeout: 120000});
+  const file = fs.lstatSync(cape, {throwIfNoEntry: false});
+  if (!file?.isFile() || !file.size) throw Error('CursorStudio 未生成 .cape 文件');
+  // A complete 15-role page maps 13 source roles to 36 Mousecape identifiers.
+  const ids = execFileSync('/usr/bin/plutil', ['-extract', 'Cursors', 'raw', '-expect', 'dictionary', '-o', '-', cape],
+    {encoding: 'utf8'}).trim().split('\n');
+  if (ids.length !== 36 || !ids.includes('com.apple.coregraphics.Arrow')) throw Error('CursorStudio 导出的主题不完整');
+}
+
 async function main() {
   if (mode === 'plan') return plan();
+  const mac = mode === 'mac';
+  const exe = mac && macExporter();
   const {
     build
   } = require('./render.cjs'), prepare = require('./slice.cjs'), validate = require('./validate.cjs'), pack =
     require('./pack.cjs');
   if (mode === 'promo') {
-    const source = process.argv[4] && path.resolve(process.argv[4]);
+    const source = argument && path.resolve(argument);
     if (!source) throw Error('请指定对应的 run- 目录');
     const dir = fs.mkdtempSync(path.join(work, 'promo-'));
     const dest = path.join(dir, base + '-小红书宣传图');
@@ -91,16 +121,29 @@ async function main() {
   console.log('BUILD', dir);
   const sets = [],
     dirs = [];
-  pack.compile(cache);
+  if (!mac) pack.compile(cache);
   for (const k of selected) {
     const qa = path.join(cache, sid(k)),
       dest = path.join(out, names[k]);
     await prepare(input(k), qa);
-    const set = await build(k, job, input(k), dest, qa);
-    validate(path.join(dest, '光标'), set.data);
+    const rendered = mac ? qa : dest;
+    const set = await build(k, job, input(k), rendered, qa, mode);
+    validate(path.join(rendered, '光标'), set.data);
+    if (mac) {
+      fs.mkdirSync(dest);
+      pack.page([set], dest, job);
+      fs.renameSync(path.join(qa, '套装预览.png'), path.join(dest, '套装预览.png'));
+      exportCape(exe, dest, set.name);
+      await pack.archive(dest, path.join(dir, base + '-' + set.name + '-macOS.zip'));
+      continue;
+    }
     pack.installKit(set, dest, job, cache);
     sets.push(set);
     dirs.push(dest);
+  }
+  if (mac) {
+    console.log('PASS macOS', selected.length, '套主题，输出目录', dir);
+    return;
   }
   pack.verify(out, dirs, cache);
   if (job.promo === true) {

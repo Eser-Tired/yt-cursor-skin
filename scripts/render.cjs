@@ -304,7 +304,7 @@ async function draw(s, k, t) {
   }
   return sharp(buf).png().toBuffer();
 }
-async function build(k, job, input, dir, cache) {
+async function build(k, job, input, dir, cache, platform) {
   const printFrames = {};
   const name = names[k],
     sub = path.join(dir, '光标');
@@ -336,10 +336,12 @@ async function build(k, job, input, dir, cache) {
   theme.ink=theme.ink||mix(theme.accent,'#121216',.74);
   theme.gold=theme.gold||mix(theme.accent,'#ffffff',.4);
   const dark=mix(theme.ink,'#111111',.25), mid=mix(theme.accent,dark,.60), tint=mix('#ffffff',theme.accent,.12);
-  let art = rect(0, 0, 1320, 1030, mix('#ffffff',theme.accent,.06), 0) + txt(42, 50, 'WINDOWS    /    CURSOR STUDIO', 16,
+  const mac = platform === 'mac';
+  let art = rect(0, 0, 1320, 1030, mix('#ffffff',theme.accent,.06), 0) + txt(42, 50,
+    (mac ? 'macOS' : 'WINDOWS') + '    /    CURSOR STUDIO', 16,
     mid, 700, 'start') + txt(40, 109, job.heading + ' · ' + name.slice(3), Math.min(43, Math.floor(
     760 / (Array.from(job.title).length + 10))), dark, 700, 'start') + txt(1276, 104,
-    '15 款光标    /    4 组动效    /    4 档尺寸', 21, mid, 600, 'end');
+    mac ? '15 项预览    /    13 项映射    /    4 组动效' : '15 款光标    /    4 组动效    /    4 档尺寸', 21, mid, 600, 'end');
   for (const [i, [pt, fn, rate]] of defs.entries()) {
     const file = pads(i) + '-' + labels[i] + '-' + keys[i],
       count = rate ? 12 : 1;

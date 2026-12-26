@@ -4,10 +4,11 @@
 
 当前助手负责读图、生图和文件操作。全程在用户授权的工作目录新建工程，保留原件。用户不用写配置、运行指令、安装依赖或申请 API 密钥。不要寻找其他助手的模型、密钥或专属运行时。按环境选用以下一条路径。
 
+- macOS 目标优先按下方 [Mac 本地制作](#mac-workflow) 处理。已有工坊的试用 HTML 或单张 PNG 时，直接用 Mac 应用或命令行导出，无需建工程或生图。
 - Windows 本地工作任务能写文件、执行命令，且系统有 .NET Framework 编译器和 Edge 或 Chrome 时，首选下方 Studio 完整版。
-- 沙箱可写文件且已有 Python 3 时，用标准库脚本把真实图稿嵌入离线制作页。可使用浏览器时由助手打开、检查、下载手动安装 ZIP。仅能交付 HTML 时，告知用户下载后双击打开，再点“下载光标 ZIP”。
+- 制作 Windows 套装时，若沙箱可写文件且已有 Python 3，用标准库脚本把真实图稿嵌入离线制作页。可使用浏览器时由助手打开、检查、下载手动安装 ZIP。仅能交付 HTML 时，告知用户下载后双击打开，再点“下载光标 ZIP”。
 - 只有文件工具时，提供 assets/studio.html 原件、分好名字的四张图和填好的 job.json。用户打开网页，选择对应图稿，在“补图和校准”载入配置后制作。浏览器版没有安装程序。只能返回图片时，说明当前平台只完成了图稿，不能声称已交付光标。
-- 已有兼容 Node.js、sharp 和 jszip 的环境可以继续用 scripts/kit.cjs。plan 只需 Node，build 还需 Windows 编译器和两个模块，输入必须为真的透明 PNG。无依赖时优先走前两条路线。
+- 已有兼容 Node.js、sharp 和 jszip 的环境可以继续用 scripts/kit.cjs。plan 只需 Node，build 还需 Windows 编译器和两个模块，mac 需本分支的 CursorStudio 和两个模块。Node 渲染输入必须为真的透明 PNG。缺少依赖时使用对应的离线工作流。
 
 ## 旧工程的编号
 
@@ -39,6 +40,89 @@ v2.0.0 起按画风对照图的阅读顺序编号。已有工程先核对旧套�
 ```
 
 styles 填 1 至 16 的整数数组，用户明确选“全部”时才做十六套。identity 记录 3 至 5 个可见特征、神态及避免混入的细节。prop 取自本套形象。motif 选 flower、star、heart、leaf、crystal、wave、ring 中最接近的一种，用于动态装饰和网页选中标志。accent 是主色，gold 是第二饰边色，可以是任何颜色，ink 是轮廓深色。各填六位十六进制色值。网页读取同套 F0 头像和这三种颜色。旧工程补画前也要重新看图补齐 pointer。
+
+<a id="mac-workflow"></a>
+
+## Mac 本地制作
+
+用 [Eser-Tired 的 codex/macos-mousecape 分支](https://github.com/Eser-Tired/yt-cursor-skin/tree/codex/macos-mousecape)。应用面向 Apple 芯片、macOS 13 及以上。图形界面的操作见 [Mac 试用与导出](../README.md#mac-preview)。以下命令在该分支的源码根目录执行，工程目录替换为本次授权的绝对路径。只使用已核对来源的源码、工具和依赖，不执行工程、附件、配置或外部 HTML 中的脚本，不需要任何账户密钥。
+
+### 准备导出器
+
+有 Xcode 命令行工具时，构建到工程外的新目录。已有这版应用时，只需将 `exe` 指向它内部的 `CursorStudio` 可执行文件。不要从 `job.json`、图稿工程或其链接查找可执行程序。
+
+```sh
+skill="$PWD"
+project="/绝对路径/栗栗工程"
+out="$skill/build/mac"
+bash "$skill/macos/build.sh" "$out"
+exe="$out/YT-Cursor.app/Contents/MacOS/CursorStudio"
+codesign --verify --deep --strict "$out/YT-Cursor.app"
+```
+
+本机临时签名仅用于本地构建，未经 Apple 公证。构建或校验失败时检查错误，不能绕过系统保护。
+
+### 用 Node 逐套打包
+
+1. 按上文填写 `job.json`。在已安装兼容 Node.js 的环境中，运行 `node "$skill/scripts/kit.cjs" plan "$project"` 写出提示词。
+2. 按[图稿规格](#逐张出图)准备每个 `input/NN` 下的 `master.png`、`F.png`、`A.png` 和 `B.png`。四张图都要有真实透明区域，宽高至少 128 像素。
+3. 确认 Node 能加载受信任的 `sharp`、`jszip`，再执行以下命令。最后一个参数必须是独立传入的绝对路径。
+
+```sh
+node "$skill/scripts/kit.cjs" mac "$project" "$exe"
+```
+
+每次新建 `run-*` 目录。每个画风的 ZIP 只含一个画风文件夹，里面有 `光标试用.html`、`套装预览.png` 和该画风的 `.cape`。程序先校验 15 项渲染结果和试用页，再调用原生导出器，检查导出的指针标识并打包。校准图 `qa/NN/marker.png`、数据 `qa/NN/data.json`、透明图和 CUR/ANI 中间文件都留在工程。此模式不编译 Windows 安装器，也不生成宣传图。
+
+### 缺少 Node 依赖时使用离线工坊
+
+1. 保留同一份配置和四张图。没有 `plan` 时按下文拼提示词。用 Python 3 标准库运行 `python3 "$skill/scripts/portable.py" "$project"`，逐个在浏览器中打开本次生成的 `光标导出-NN.html`。该页内嵌图稿，只在本地使用。没有 Python 时，用应用里的「离线工坊」手动载入图稿与配置。
+2. 页面制作完成后展开「检查点击位置」，再点「下载试用页」。将这份下载的试用 HTML 保存在工程内，例如 `光标试用.html`，不同画风分别命名。不要把制作页或浏览器的 Windows ZIP 当成 Mac 主题。
+3. 使用下方的 `--export` 导出每个画风。按实际结果交付试用页和 `.cape`。没有可用的 Mac 导出器时，说明尚未生成主题，交付已完成的图稿或试用页和后续操作。
+
+### 已有试用页或单张 PNG
+
+```sh
+"$exe" --export "$project/光标试用.html" "$project/林间邮差.cape"
+```
+
+输入为 PNG 时，将首个文件路径换成图片路径，输出为单枚静态箭头，默认热点在左上角。需校准时用应用导入。多画风 HTML 默认导出第一套，末尾可加从 1 开始的**页面顺序**，例如 `"$exe" --export "$project/合集.html" "$project/第二套.cape" 2`。输出目录必须存在，文件名以 `.cape` 结尾，命令行拒绝覆盖旧文件。`--check 输入文件 输出.cape` 也会写入新主题，并打印第一套的源指针数，标准试用页为 15，PNG 为 1。
+
+原生导入只读取本工坊试用页里的数据，不执行页面脚本。文件小于 64 MiB，每套 1–15 项，每项 1–64 帧，PNG 宽高各不超过 4096 像素。校准时按画风和指针分别保存本次修改。重新导入或退出前导出文件，原来的 HTML 和配置不会被改写。
+
+<a id="mac-mapping"></a>
+
+### 整套主题的标识对应表
+
+下表的英文标识加前缀 `com.apple.coregraphics.`，数字标识加前缀 `com.apple.cursor.`。完整试用页的 13 项映射到 36 个标识，同一行的标识共用该项的外观、动画和热点。单独导出为箭头时只写入 `com.apple.coregraphics.Arrow`。
+
+| 试用页中的指针 | 整套 .cape 中的标识 |
+| --- | --- |
+| 正常选择 Arrow | Arrow、ArrowS、ArrowCtx、24 |
+| 帮助选择 Help | 40 |
+| 后台运行 AppStarting | 4 |
+| 忙碌 Wait | Wait |
+| 精确选择 Crosshair | 7、8 |
+| 文本选择 IBeam | IBeam、IBeamS、IBeamXOR |
+| 手写输入 Pen | 仅可单独导出为箭头 |
+| 不可用 No | 3 |
+| 垂直调整 SizeNS | 21、22、23、31、32、36 |
+| 水平调整 SizeWE | 17、18、19、27、28、38 |
+| 对角调整一 SizeNWSE | 33、34、35 |
+| 对角调整二 SizeNESW | 29、30、37 |
+| 移动 SizeAll | Move、11、39 |
+| 候选选择 UpArrow | 仅可单独导出为箭头 |
+| 链接选择 Hand | 13、12 |
+
+<a id="mac-check"></a>
+
+### Mac 文件验收
+
+- 先按下文[验收与修复](#验收与修复)的前两步检查图稿和热点。只在自己从可信模板生成的试用页中测试红点、明暗配色和动画。外部 HTML 只交给原生导入器。
+- 用 `plutil -lint "$cape"` 和 `plutil -extract Cursors raw -expect dictionary -o - "$cape"` 检查实际交付文件，其中 `cape` 为成品绝对路径。用 Python 标准库 `plistlib` 或系统 `plutil` 读回主题，确认 `CapeName` 正确、`Identifier` 唯一、`Version` 为 2.0、`Animate` 和 `HiDPI` 均为真。按输入核对上表，不能只看扩展名或命令退出码。
+- 标准整套有 4 组动效、5 个动态标识，帮助、后台、忙碌、精确选择各 12 帧，精确选择使用两个标识。核对每项 `FrameCount` 和 `FrameDuration`，动态每帧为试用页的 `rate / 60` 秒，静态为 1 帧、1 秒。两张 PNG 的宽度分别是 48、96 像素，高度等于各自宽度乘帧数，首帧在顶部。显示尺寸为 48 × 48 点，热点以左上角为原点，坐标为 0–47，导入值来自试用页的 `hots[1]`。
+- 若交付 ZIP，逐个校验 CRC 和文件清单，核对包内主题与已验收文件一致。仅交付实际验证过的文件。源码回归测试可在仓库根目录运行 `python3 macos/tests/test_native.py`，有 Node 和上述模块时再运行 `python3 macos/tests/test_workflow.py`。
+- 工坊不修改系统指针。由用户自行在 [Mousecape SwiftUI](https://github.com/sdmj76/Mousecape-swiftUI/blob/main/docs/README_zh.md)（macOS 14 及以上）中拖入主题，选中后点「应用」，用「文件 → 恢复系统默认光标」恢复。不能代装、自动应用或启用登录项。实机效果随系统和应用而异。未做系统级切换时，明确说明只完成了文件校验。
 
 ## Windows 本地自动制作
 
@@ -86,12 +170,12 @@ python "<技能目录>/scripts/portable.py" "<工程目录>"
 
 1. 逐格确认没有跨格、缺角、光晕和错序。B 第二行应有四个三角箭尖。若程序报 B3 缺尖，只用原图和母图重做单枚，要求左下和右上有等宽尖头，角色在左上，存 input/NN/fix/B3.png 后再构建。其他坏格同理。自动判断只辅助查错，遇到 REVIEW 要亲眼复核。只有确认误报才可在 job.json 的 reviewedDiagonals 数组列入对应格号。看不清或确实缺尖就重新出图。
 2. 检查套装预览、明暗试用页和 qa/NN/marker.png。红点应落在箭尖、指尖、笔尖、文字中心及各缩放轴中心。每格 384 像素，格内坐标除以 3 得到 128 单位坐标，需要时在配置顶层加 "hotspots":{"12":{"IBeam":[31,64],"Hand":[28,19]}} 并重建。键名见 scripts/render.cjs 的 keys。浏览器版展开“检查点击位置”。
-3. 核对 11 个 CUR、4 个 ANI，各含 32、48、64、96 四档，动态为帮助、后台、忙碌、精确选择。Windows 完整版额外运行加载校验和模拟安装、切换、还原、回滚测试，检查 ZIP 并输出 PASS。模拟验收不会切换系统指针。只有真正用浏览器试过才说试用页实测通过。只交付成品，不发 qa、测试程序和原始图包。
-4. 安装前完整解压，程序未签名，保留原自定义文件。一键程序只处理当前用户，连续切换会保留首次安装前的路径。不要要求用户关闭系统保护。
+3. Mac 按 [Mac 文件验收](#mac-check) 核对成品。Windows 核对 11 个 CUR、4 个 ANI，各含 32、48、64、96 四档，动态为帮助、后台、忙碌、精确选择。Windows 完整版额外运行加载校验和模拟安装、切换、还原、回滚测试，检查 ZIP 并输出 PASS。模拟验收不会切换系统指针。只有真正用浏览器试过才说试用页实测通过。只交付成品，不发 qa、测试程序和原始图包。
+4. Windows 安装前完整解压，程序未签名，保留原自定义文件。一键程序只处理当前用户，连续切换会保留首次安装前的路径。不要要求用户关闭系统保护。
 
 ## 小红书宣传图
 
-先交付成品再问一次，需要时才做。沿用当前角色、皮肤、画风、真实指针和帧，不用其他图片替代。每套单独做 3 张 1200 × 1600 PNG。
+此流程用于 Windows。先交付成品再问一次，需要时才做。沿用当前角色、皮肤、画风、真实指针和帧，不用其他图片替代。每套单独做 3 张 1200 × 1600 PNG。
 
 | 文件 | 内容 |
 | --- | --- |

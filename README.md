@@ -2,19 +2,22 @@
 
 ![胡桃扶着带有红金镶边的箭头](docs/images/cover.png)
 
-给 Codex 一张角色或宠物照片，做出 **11 枚静态光标和 4 枚动态光标**。先在网页里试着点中红点，再决定要不要换掉 Windows 的鼠标指针。
+给 Codex 一张角色或宠物照片，做出 **11 枚静态指针和 4 枚动态指针**。先在网页里试着点中红点，再导出 Mac 的 Mousecape 主题或 Windows 光标套装。
 
 | 想做什么 | 从这里开始 |
 | --- | --- |
-| 用自己的照片做一套 | [让 Codex 帮我安装](#在-codex-中使用) · [下载 Skill ZIP](https://github.com/yuntu2026/yt-cursor-skin/releases/latest/download/yt-cursor-skin.zip) · [豆包工作](#在豆包工作中试用) |
-| 在 Mac 上试用或导出 | [下载 Apple 芯片版](https://github.com/yuntu2026/yt-cursor-skin/releases/download/mac-v1.0.0/yt-cursor-skin-mac-arm64.zip) · [查看导出范围](#mac-preview) |
-| 先看看效果 | [16 种画风对照](#选画风) · [试用与还原](#cursor-preview) |
+| 用自己的照片做一套 | [在 Codex 中使用](#在-codex-中使用) · [在豆包工作中试用](#在豆包工作中试用) |
+| 在 Mac 上试用或导出 | [构建 Mac 应用](#mac-preview) · [自动制作与指针映射](references/production.md#mac-workflow) |
+| 安装 Windows 套装 | [试用、安装和还原](#cursor-preview) |
+| 先看看效果 | [16 种画风对照](#选画风) · [四种动效](#cursor-motion) |
 
-当前源码按 MIT 协议开放。历史发行包按随包许可使用。[查看许可](LICENSE.txt) · [版本与校验文件](https://github.com/yuntu2026/yt-cursor-skin/releases/latest)
+本页介绍 [Eser-Tired 的 codex/macos-mousecape 分支](https://github.com/Eser-Tired/yt-cursor-skin/tree/codex/macos-mousecape)。请从该分支获取源码和技能。上游的历史 Mac 版和技能发行包不包含本分支的整套主题导出功能。当前源码使用 [MIT 协议](LICENSE.txt)，历史发行包以随包许可为准。
 
 **第一次制作**　先选一张轮廓清楚的照片，让助手做普通箭头。看清箭尖后再生成整套。制作需要能读图、生图和保存文件的助手，生图可能消耗你的模型额度。
 
-每枚光标都带有 32、48、64、96 像素四档尺寸。看下面的箭头，红金镶边取自角色的披肩和镜框。换成自己的宠物，也可以让尾巴上的环纹沿着箭杆延伸。
+<a id="cursor-motion"></a>
+
+试用页提供 32、48、64、96 像素四档尺寸。下面的箭头从角色的披肩和镜框取了红金镶边。换成自己的宠物，也可以让尾巴上的环纹沿着箭杆延伸。
 
 ![帮助选择、后台运行、忙碌和精确选择的四种动态效果](docs/images/motion.gif)
 
@@ -22,48 +25,61 @@
 
 拿到成品套装后，解压并双击 `光标试用.html`。用箭尖点红点，再切到「忙碌」看动画。完整 Windows 包中的 `一键安装.exe` 和 `一键还原.exe` 用来切换与恢复系统方案。安装程序未签名，请先阅读[安装说明](#cursor-preview)。
 
-[正式版本记录](https://github.com/yuntu2026/yt-cursor-skin/releases/latest) · [小红书宣传图](#可选的小红书宣传图)
-
 <a id="mac-preview"></a>
 
 ## Mac 试用与导出
 
-[下载 Apple 芯片 Mac 版](https://github.com/yuntu2026/yt-cursor-skin/releases/download/mac-v1.0.0/yt-cursor-skin-mac-arm64.zip) · [校验清单](https://github.com/yuntu2026/yt-cursor-skin/releases/download/mac-v1.0.0/SHA256SUMS-MAC.txt)
+**制作和导出**需要 Apple 芯片 Mac 和 macOS 13 或更高版本。**系统级应用与恢复**由独立的 [Mousecape SwiftUI](https://github.com/sdmj76/Mousecape-swiftUI/blob/main/docs/README_zh.md) 负责，该项目要求 macOS 14 或更高版本。macOS 13 可以在工坊中预览、校准和保存主题。
 
-macOS 13 起。解压打开 YT-Cursor.app，导入透明 PNG，点击左侧图像校准热点，移到右侧试用。也可以打开离线工坊，在浏览器中制作 15 枚指针，下载试用 HTML，回到 Mac 应用导入并切换。热点调整仅对当前选中项有效，切换前请先导出。
+### 从源码构建
 
-导出仅将当前第一帧写为单枚静态箭头 .cape，系统级应用依赖第三方 [Mousecape](https://github.com/alexzielenski/Mousecape)。尚未验证各系统版本的应用和恢复。工坊不改系统设置，Windows 的 CUR、ANI 和安装程序仅供 Windows 使用。
+在装有 Xcode 命令行工具的 Mac 上，用终端进入准备存放源码的目录。已有该分支源码时，直接在仓库根目录运行最后两行。
 
-本机临时签名，未经 Apple 公证，系统可能限制打开。遵循设备安全策略。
+```sh
+git clone --branch codex/macos-mousecape --single-branch https://github.com/Eser-Tired/yt-cursor-skin.git
+cd yt-cursor-skin
+bash macos/build.sh "$PWD/build/mac" &&
+open "$PWD/build/mac/YT-Cursor.app"
+```
 
-<details>
-<summary>开发者选读 · 从源码构建 Mac 应用</summary>
+构建会生成 `YT-Cursor.app` 和应用压缩包 `yt-cursor-skin-mac-arm64.zip`。再次构建请换用新的输出目录，保留旧版应用。应用仅做本机临时签名，未经 Apple 公证。若系统限制打开，请遵循设备安全策略。
 
-已安装 Xcode 命令行工具的 Apple 芯片 Mac 可在源码根目录运行 `bash macos/build.sh` 构建至新的 `build/mac` 目录。
+### 用四张图做整套主题
 
-</details>
+1. 打开应用，点「离线工坊」。在浏览器里填写角色和皮肤，选择画风，依次载入普通箭头、动作表情、功能图标和缩放箭头。后三张各为两列三行，详见[图稿规格](references/production.md#逐张出图)。
+2. 点「制作光标套装」，检查预览后点「下载试用页」。浏览器里的「下载光标 ZIP」用于 Windows。已有这套工坊生成的试用 HTML 时，可以直接进入下一步。
+3. 回到应用，点「导入图片或试用页…」，选中下载的试用 HTML。用「画风」和「指针」切换，在左图点击实际落点，把鼠标移到右侧靶点上试用。「恢复原始热点」只重置当前项。切换时会保留本次导入的各项调整，重新导入或退出前请先导出。
+4. 点「导出整套主题…」保存当前画风的 `.cape`。标准试用页的 15 项均可预览，其中 13 项映射到 36 个 Mac 指针标识。帮助选择、后台运行、忙碌和精确选择各保留 12 帧及原速。每枚指针为 48 点，含 48 和 96 像素两套图像。[查看完整映射](references/production.md#mac-mapping)
+
+**只换默认箭头**时，从试用页选中任一项，点「将当前指针导出为箭头…」，动画也会保留。手写输入和候选选择缺少直接对应的 Mac 用途，仅支持这样单独导出。只有一张透明 PNG 时，可直接导入、校准，点「导出箭头 .cape…」保存单枚静态箭头。
+
+### 在 Mousecape SwiftUI 中应用和恢复
+
+工坊只在窗口内试用，不安装 Mousecape，也不修改系统光标。需要全局使用时，由你将 `.cape` 拖到 Mousecape SwiftUI 主页，选中导入的主题并点右上角对勾「应用」。要恢复系统默认指针，在它的菜单栏选择「文件 → 恢复系统默认光标」。若想换回之前的自定义主题，请保留并重新应用它。[Mousecape SwiftUI 中文说明](https://github.com/sdmj76/Mousecape-swiftUI/blob/main/docs/README_zh.md)
+
+不同系统、应用和 Mousecape 设置会影响指针显示和动画。文件验证无法代替在你的设备上实际应用和恢复。工坊的多状态设计参考了 [kaomei/mouse-pointer-theme-maker](https://github.com/kaomei/mouse-pointer-theme-maker)，本分支的 Swift 导出器独立实现。
 
 ## 在 Codex 中使用
 
 在 Codex 里发下面这句话，安装后重新打开 Codex。
 
-> 帮我从 https://github.com/yuntu2026/yt-cursor-skin 的正式发布页下载制作技能 yt-cursor-skin.zip，核对同版校验清单，安装到我的全局技能目录。检查 SKILL.md 能否正常读取，如果已经装过，先告诉我版本和本地改动。
+> 请从 https://github.com/Eser-Tired/yt-cursor-skin/tree/codex/macos-mousecape 获取该分支的完整技能源码，核对 SKILL.md、脚本和资源后，安装到我的全局技能目录 yt-cursor-skin。若已有同名技能，先告诉我本地版本和改动，保留原文件。
 
-也可以自己解压，把包含 `SKILL.md` 的整层 `yt-cursor-skin` 文件夹放进 Windows 的 `%USERPROFILE%\.codex\skills\`。新开对话，附上参考图，试试下面这句话。
+也可以手动复制该分支的干净源码目录，命名为 `yt-cursor-skin`，放入 Mac 的 `~/.codex/skills/` 或 Windows 的 `%USERPROFILE%\.codex\skills\`。确认 `SKILL.md` 位于技能目录第一层，保留 `agents`、`assets`、`macos`、`references`、`scripts` 和许可文件。新开对话，附上参考图，注明目标平台。
 
-> $yt-cursor-skin 用附件里的小熊猫做一套「林间邮差」鼠标指针，选 05 十字绣布贴风。把尾巴上的环纹做成箭杆的绣边。
+> $yt-cursor-skin 用附件里的小熊猫做一套「林间邮差」Mac 鼠标指针，选 05 十字绣布贴风，把尾巴上的环纹做成箭杆的绣边。请交付试用页和 .cape，不应用到系统。
 
-下载包只含技能说明、模板和源码。页面里的角色仅供演示，制作时请带上自己的参考图。
+已有图稿时也可以用 [Node 批量打包或离线页加命令行导出](references/production.md#mac-workflow)。页面里的角色仅供演示，制作时请带上自己的参考图。
 
 ## 在豆包工作中试用
 
-1. 下载上面的 `yt-cursor-skin.zip`。在个人版豆包桌面端打开「豆包工作」，进入「插件·技能」，找到添加或上传技能的入口。
-2. 选择下载的 ZIP。如果客户端要求选择文件夹，先解压，再选直接包含 `SKILL.md` 的 `yt-cursor-skin` 文件夹。
+1. 将上面的 `yt-cursor-skin` 技能源码文件夹压缩成 ZIP，排除 .git、个人工程和构建产物。在个人版豆包桌面端打开「豆包工作」，进入「插件·技能」，找到添加或上传技能的入口。
+2. 选择刚才压缩的 ZIP。如果客户端要求选择文件夹，先解压，再选直接包含 `SKILL.md` 的 `yt-cursor-skin` 文件夹。
 3. 新建工作任务，选择「本地电脑」，附上能看清脸、服装和配饰的参考图。把下面这句话里的角色、服装和画风换成你喜欢的就行。
 
 > 请用 yt-cursor-skin，按附件给《原神》胡桃做一套「宿雪桃红」Windows 光标，选 12 日系赛璐璐。箭头也要有红披肩和金色镜框的特点。先给我试用页和光标文件，暂时不安装。
 
-Windows 本地已验证光标导出和宣传图制作。豆包个人版从导入到出图的完整流程仍待实测，入口和执行权限可能随客户端版本变化。只有生图能力的助手可以画图稿，导出光标还需要读写文件和运行制作工具的能力。
+上游已在 Windows 本地验证光标导出和宣传图制作。豆包个人版从导入到出图的完整流程仍待实测，入口和执行权限可能随客户端版本变化。只有生图能力的助手可以画图稿，导出光标还需要读写文件和运行制作工具的能力。
 
 ## 选画风
 
@@ -96,7 +112,7 @@ Windows 本地已验证光标导出和宣传图制作。豆包个人版从导入
 
 <a id="cursor-preview"></a>
 
-## 试用、安装和还原光标
+## Windows 试用、安装和还原光标
 
 解压做好的光标套装，打开 `光标试用.html`。选一枚指针，把鼠标移进试用区，试着点中红点。下图选了 96 像素的手写指针，点击位置就在钢笔尖。试用页只在当前网页生效。
 
@@ -109,7 +125,7 @@ Windows 本地已验证光标导出和宣传图制作。豆包个人版从导入
 
 ## 可选的小红书宣传图
 
-光标做好后，助手会问你要不要做宣传图。确认后，它会用这套光标和实际动画帧做三张 **1200 × 1600** 竖图，单独打包，不会自动发布。
+Windows 光标做好后，助手会问你要不要做宣传图。确认后，它会用这套光标和实际动画帧做三张 **1200 × 1600** 竖图，单独打包，不会自动发布。
 
 下面是胡桃「宿雪桃红」的日系赛璐璐套装。点击任一张查看原图。
 
@@ -123,8 +139,9 @@ Windows 本地已验证光标导出和宣传图制作。豆包个人版从导入
 
 ## 制作环境
 
+- **Mac 版**可从[源码构建](#mac-preview)。导出已有试用页或单张 PNG 无需 Node.js 或 Python。
 - **Windows 10 / 11 完整版**需要助手能执行本地命令，系统有 .NET Framework 编译器和 Edge 或 Chrome。无需另外安装 Node.js 或 Python。
-- **离线浏览器版**适合本地命令受限的情况。打开助手交付的导出页下载 ZIP，或用 `assets/studio.html` 载入四张图稿。浏览器版需在 Windows 鼠标属性里手动应用。
+- **离线浏览器版**适合本地命令受限的情况。打开助手交付的导出页下载 ZIP，或用 `assets/studio.html` 载入四张图稿。Windows 在鼠标属性里手动应用，Mac 下载试用页后交给本分支的应用导出。
 - **已有 Node.js 环境**可用 `scripts/kit.cjs`。依赖、图稿规格和校验步骤见[制作与验收](references/production.md)。
 
 ## 使用与分享
