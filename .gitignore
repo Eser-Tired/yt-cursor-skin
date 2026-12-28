@@ -15,3 +15,5 @@ Thumbs.db
 /build/
 __pycache__/
 *.cape
+
+!themes/*.cape
