@@ -19,7 +19,11 @@ for (const flag of ['gold', 'ink', 'accent'])
 const selected = [...new Set(job.styles.map(i => i - 1))];
 job.motif ??= 'star';
 if (!['star', 'heart', 'crystal', 'leaf', 'flower', 'wave', 'ring'].includes(job.motif)) throw Error('不支持的 motif');
-job.title = job.character + ' · ' + job.skin;
+if (job.themeName !== undefined && (typeof job.themeName !== 'string' || !job.themeName.trim()))
+  throw Error('themeName 须为非空的显示名称');
+if (job.composition !== undefined && !['standard', 'pointer-first'].includes(job.composition))
+  throw Error('composition 须为 standard 或 pointer-first');
+job.title = job.themeName?.trim() || job.character + ' · ' + job.skin;
 job.heading = job.title.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 const base = Array.from(job.title.replace(/[<>:"/\\|?*\x00-\x1f]/g, '-')).slice(0, 36).join('').trim()
   .replace(/[. ]+$/, '') + '-光标';
@@ -77,6 +81,10 @@ function macExporter() {
 function exportCape(exe, dest, name) {
   const page = path.join(dest, '光标试用.html'), cape = path.join(dest, name + '.cape');
   execFileSync(exe, ['--export', page, cape], {stdio: 'inherit', timeout: 120000});
+  if (job.themeName) {
+    const displayName = selected.length === 1 ? job.title : job.title + ' · ' + name;
+    execFileSync('/usr/bin/plutil', ['-replace', 'CapeName', '-string', displayName, cape]);
+  }
   const file = fs.lstatSync(cape, {throwIfNoEntry: false});
   if (!file?.isFile() || !file.size) throw Error('CursorStudio 未生成 .cape 文件');
   // A complete 15-role page maps 13 source roles to 36 Mousecape identifiers.

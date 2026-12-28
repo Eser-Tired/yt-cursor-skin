@@ -193,6 +193,7 @@ async function states(k, faces, dir, job, warnings) {
     wine), 72 * j)).join('') + dot(0, 0, 4.5, gold, 1.5, wine), r, s);
   const star = (x, y, s) => at(x, y, p(k === 15 ? 'M0 -11L9 0 0 11 -9 0Z' :
     'M0 -12Q1 -2 10 0Q1 2 0 12Q-1 2 -10 0Q-1 -2 0 -12', gold, 2.4), 0, s);
+  const pointerFirst = job.composition === 'pointer-first';
   const head = (i, x, y, s) => embed(faces[i], x - s / 2, y - s / 2, s);
   const states = Array(15);
   states[0] = [null, null];
@@ -220,14 +221,14 @@ async function states(k, faces, dir, job, warnings) {
   const busyStars = token(0, -50, .75) + token(0, 50, .75) + star(50, 0, .8) + star(-50, 0, .8);
   const working = job.motif === 'flower' ? mail : dot(0, 0, 18, ivory, w) + token(0, 0, 1.1);
   states[3] = [
-    [64, 64], t => at(64, 64, busyCircle, t * 180 / Math.PI) + head(2, 64, 64, 88) + at(64, 64, busyStars,
+    [64, 64], t => at(64, 64, busyCircle, t * 180 / Math.PI) + head(2, 64, 64, pointerFirst ? 67 : 88) + at(64, 64, busyStars,
       t * 180 / Math.PI), 6
   ];
   const ring = (k === 11 || k === 1 || k === 4) ? p('M-31 0L0 -31 31 0 0 31Z', 'none', 8) + p('M-31 0L0 -31 31 0 0 31Z', 'none', 4,
     shade) : dot(0, 0, 30, 'none', w + 4) + dot(0, 0, 30, 'none', 4, shade);
   const cross = 'M0 -44V-12M0 12V44M-44 0H-12M12 0H44';
   states[4] = [
-    [51, 77], t => head(4, 93, 35, 65) + at(51, 77, ring + line(cross, w + 6) + line(cross, 5, ivory) +
+    [51, 77], t => head(4, pointerFirst ? 99 : 93, pointerFirst ? 48 : 35, pointerFirst ? 48 : 65) + at(51, 77, ring + line(cross, w + 6) + line(cross, 5, ivory) +
       dot(0, 0, 4, ink) + at(0, 0, star(30, 0, .77) + star(-30, 0, .77), t * 180 / Math.PI)), 7
   ];
   for (const [i, src] of Object.entries({
@@ -249,10 +250,13 @@ async function states(k, faces, dir, job, warnings) {
     const img = await scale(b, 384).png().toBuffer();
     const pt = await targets(img, idx, job, warnings);
     const body = embed(img.toString('base64'), 0, 0, 128);
-    if (idx === 1) states[idx] = [pt, t => body + at(102, 100 + 3 * Math.sin(t), q, 8 * Math.sin(t), .92),
+    if (idx === 1) states[idx] = [pt, t => body + (pointerFirst
+        ? at(104, 27 + 2 * Math.sin(t), q, 8 * Math.sin(t), .78)
+        : at(102, 100 + 3 * Math.sin(t), q, 8 * Math.sin(t), .92)),
       8];
-    else if (idx === 2) states[idx] = [pt, t => body + at(100, 102 + 4 * Math.sin(t), working, -8 + 6 * Math
-      .cos(t)), 6];
+    else if (idx === 2) states[idx] = [pt, t => body + (pointerFirst
+        ? at(105, 29 + 2 * Math.sin(t), working, -8 + 6 * Math.cos(t), .85)
+        : at(100, 102 + 4 * Math.sin(t), working, -8 + 6 * Math.cos(t))), 6];
     else states[idx] = [pt, () => img];
   }
   return states;

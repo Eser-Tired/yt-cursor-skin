@@ -41,11 +41,13 @@ v2.0.0 起按画风对照图的阅读顺序编号。已有工程先核对旧套�
 
 styles 填 1 至 16 的整数数组，用户明确选“全部”时才做十六套。identity 记录 3 至 5 个可见特征、神态及避免混入的细节。prop 取自本套形象。motif 选 flower、star、heart、leaf、crystal、wave、ring 中最接近的一种，用于动态装饰和网页选中标志。accent 是主色，gold 是第二饰边色，可以是任何颜色，ink 是轮廓深色。各填六位十六进制色值。网页读取同套 F0 头像和这三种颜色。旧工程补画前也要重新看图补齐 pointer。
 
+可选字段 `themeName` 指定精确主题显示名（单画风 Mac 套装直接使用该名，多画风自动保留画风后缀）。`composition: "pointer-first"` 为指针优先的 Node 动态排版，图稿本身仍由生图工具按比例绘制。缺省使用原工坊标准布局。离线工坊内置原版渲染，使用这些额外字段的项目优先走 Node；已有 HTML 的纯名称变更可用后文的 rename 命令。
+
 <a id="mac-workflow"></a>
 
 ## Mac 本地制作
 
-用 [Eser-Tired 的 codex/macos-mousecape 分支](https://github.com/Eser-Tired/yt-cursor-skin/tree/codex/macos-mousecape)。应用面向 Apple 芯片、macOS 13 及以上。图形界面的操作见 [Mac 试用与导出](../README.md#mac-preview)。以下命令在该分支的源码根目录执行，工程目录替换为本次授权的绝对路径。只使用已核对来源的源码、工具和依赖，不执行工程、附件、配置或外部 HTML 中的脚本，不需要任何账户密钥。
+本技能已随附 [Eser-Tired 的 codex/macos-mousecape 分支](https://github.com/Eser-Tired/yt-cursor-skin/tree/codex/macos-mousecape) 的完整制作源码。应用面向 Apple 芯片、macOS 13 及以上。下列命令中的 skill 为技能目录绝对路径，project 为本次工作工程的绝对路径。只使用已核对来源的源码、工具和依赖，不执行工程、附件、配置或外部 HTML 中的脚本，不需要任何账户密钥。
 
 ### 准备导出器
 
@@ -54,7 +56,7 @@ styles 填 1 至 16 的整数数组，用户明确选“全部”时才做十六
 ```sh
 skill="$PWD"
 project="/绝对路径/栗栗工程"
-out="$skill/build/mac"
+out="$(mktemp -d)/mac"
 bash "$skill/macos/build.sh" "$out"
 exe="$out/YT-Cursor.app/Contents/MacOS/CursorStudio"
 codesign --verify --deep --strict "$out/YT-Cursor.app"
@@ -72,7 +74,7 @@ codesign --verify --deep --strict "$out/YT-Cursor.app"
 node "$skill/scripts/kit.cjs" mac "$project" "$exe"
 ```
 
-每次新建 `run-*` 目录。每个画风的 ZIP 只含一个画风文件夹，里面有 `光标试用.html`、`套装预览.png` 和该画风的 `.cape`。程序先校验 15 项渲染结果和试用页，再调用原生导出器，检查导出的指针标识并打包。校准图 `qa/NN/marker.png`、数据 `qa/NN/data.json`、透明图和 CUR/ANI 中间文件都留在工程。此模式不编译 Windows 安装器，也不生成宣传图。
+每次新建 `run-*` 目录。每个画风的 ZIP 只含一个画风文件夹，里面有 `光标试用.html`、`套装预览.png` 和该画风的 `.cape`。程序先校验 15 项渲染结果和试用页，再调用原生导出器，检查导出的指针标识并打包。单画风的 `themeName` 同步写入最终 .cape 与 ZIP。校准图 `qa/NN/marker.png`、数据 `qa/NN/data.json`、透明图和 CUR/ANI 中间文件都留在工程。此模式不编译 Windows 安装器，也不生成宣传图。
 
 ### 缺少 Node 依赖时使用离线工坊
 
@@ -121,8 +123,9 @@ node "$skill/scripts/kit.cjs" mac "$project" "$exe"
 - 先按下文[验收与修复](#验收与修复)的前两步检查图稿和热点。只在自己从可信模板生成的试用页中测试红点、明暗配色和动画。外部 HTML 只交给原生导入器。
 - 用 `plutil -lint "$cape"` 和 `plutil -extract Cursors raw -expect dictionary -o - "$cape"` 检查实际交付文件，其中 `cape` 为成品绝对路径。用 Python 标准库 `plistlib` 或系统 `plutil` 读回主题，确认 `CapeName` 正确、`Identifier` 唯一、`Version` 为 2.0、`Animate` 和 `HiDPI` 均为真。按输入核对上表，不能只看扩展名或命令退出码。
 - 标准整套有 4 组动效、5 个动态标识，帮助、后台、忙碌、精确选择各 12 帧，精确选择使用两个标识。核对每项 `FrameCount` 和 `FrameDuration`，动态每帧为试用页的 `rate / 60` 秒，静态为 1 帧、1 秒。两张 PNG 的宽度分别是 48、96 像素，高度等于各自宽度乘帧数，首帧在顶部。显示尺寸为 48 × 48 点，热点以左上角为原点，坐标为 0–47，导入值来自试用页的 `hots[1]`。
+- 运行 `python3 "$skill/scripts/mac_theme.py" verify "$cape" --preview "$page" --archive "$zip"`，其中 page 和 zip 分别指对应的试用 HTML 与 ZIP。如果没有 ZIP 则省略该参数。验证器不执行 HTML 内的脚本，核对标准套装的映射和 48/96 像素 PNG 头部尺寸。单 PNG 箭头导出用 `--arrow-only`，不传 preview。独立重命名可用 `python3 "$skill/scripts/mac_theme.py" rename "$cape" "$new_cape" --name "用户要求的名称"`（新文件须不存在），如需 ZIP 同步重新打包。
 - 若交付 ZIP，逐个校验 CRC 和文件清单，核对包内主题与已验收文件一致。仅交付实际验证过的文件。源码回归测试可在仓库根目录运行 `python3 macos/tests/test_native.py`，有 Node 和上述模块时再运行 `python3 macos/tests/test_workflow.py`。
-- 工坊不修改系统指针。由用户自行在 [Mousecape SwiftUI](https://github.com/sdmj76/Mousecape-swiftUI/blob/main/docs/README_zh.md)（macOS 14 及以上）中拖入主题，选中后点「应用」，用「文件 → 恢复系统默认光标」恢复。不能代装、自动应用或启用登录项。实机效果随系统和应用而异。未做系统级切换时，明确说明只完成了文件校验。
+- 工坊不修改系统指针。可在 [Mousecape SwiftUI](https://github.com/sdmj76/Mousecape-swiftUI/blob/main/docs/README_zh.md)（macOS 14 及以上）中拖入主题，选中后点「应用」，用「文件 → 恢复系统默认光标」恢复。用户明确要求代装、应用或修改当前主题时，按 [Mac 实机应用](iteration.md#apply-live) 使用已授权的本机操作。实际效果随系统和应用而异，只有读回系统数据后才报告已实机验证。
 
 ## Windows 本地自动制作
 
