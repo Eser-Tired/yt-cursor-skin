@@ -1,0 +1,8 @@
+苍蓝女仆 · 红玫瑰
+娇小可爱的日系二次元少女，深海蓝渐变天蓝色大波浪长卷发，头顶一根向左弯翘的深蓝呆毛，戴白色荷叶边女仆发箍，头发两侧各一枚浅天蓝色小蝴蝶结与白羽边饰。深蓝渐变天蓝清澈大眼配星芒高光，脸颊微红。穿深藏青色女仆装，带白色荷叶边围裙与白色蓬松花边袖口，袖侧有藏青细蝴蝶结，配有带绿叶的鲜红玫瑰。保留自然人类小手。
+精美日系赛璐璐。仅画角色，按每格动作改变表情。
+Create a truly transparent PORTRAIT 2:3 PNG sprite sheet. Input 1 is the approved master. Any further inputs are the original character references. Match the master exactly, remove the cursor symbol. All hand and paw actions below use the actual anatomy shown (fins, wings, paws or hands). Never add limbs. Six separate complete busts in TWO columns and THREE rows of equal square cells. Leave transparent gutters and generous empty margins between cells. No grid lines, background, text, shadow, or floating decorations. Exactly this row order:
+1. calm curious expression looking left | joyful eyes shut with hands or paws resting under the cheeks
+2. eyes closed gently holding a single vibrant red rose with green leaves with both hands or paws for the busy state | confident pointing gesture with one hand or paw
+3. alert and curious, tilted towards the lower left, compact silhouette for precision aim | disappointed pout.
+Keep the six poses recognizable as the same character, head size, outfit, colors and line treatment.

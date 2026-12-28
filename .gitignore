@@ -16,4 +16,11 @@ Thumbs.db
 __pycache__/
 *.cape
 
-!themes/*.cape
+!themes/
+!themes/**
+!themes/**/input/
+!themes/**/input/**
+!themes/**/job.json
+!themes/**/*.cur
+!themes/**/*.ani
+!themes/**/*.cape
